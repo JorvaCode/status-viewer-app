@@ -11,29 +11,42 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
-      - run: npm ci
+      - name: Cache Angular
+        uses: actions/cache@v4
+        with:
+          path: .angular/cache
+          key: angular-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: angular-${{ runner.os }}-
 
-      - run: npm run lint
+      - name: Install dependencies
+        run: npm ci
 
-      - run: npm test -- --no-watch --browsers=Chrome_Headless_NoSandbox
+      - name: Lint code
+        run: npm run lint
 
-      - run: npm run build
+      - name: Run tests
+        run: npm test -- --no-watch --browsers=Chrome_Headless_NoSandbox
+
+      - name: Build application
+        run: npm run build
 
       - name: Build Docker image
-        run: |
-          docker build -t status-viewer-app .
+        run: docker build -t status-viewer-app .
 
-      - run: |
-          docker save status-viewer-app > status-viewer-app.tar
+      - name: Save Docker image
+        run: docker save status-viewer-app > status-viewer-app.tar
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
         with:
           name: imagen
           path: status-viewer-app.tar
