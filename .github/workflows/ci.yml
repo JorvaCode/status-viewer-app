@@ -38,13 +38,7 @@ jobs:
 
       - name: Build application
         run: npm run build
-
-      - uses: github/codeql-action/init@v3
-        with:
-          languages: javascript
-
-      - uses: github/codeql-action/analyze@v3
-
+      
       - name: Build Docker image
         run: docker build -t status-viewer-app .
 
@@ -56,3 +50,6 @@ jobs:
         with:
           name: imagen
           path: status-viewer-app.tar
+
+  codeql-scan:
+    uses: ./.github/workflows/codeql.yml
