@@ -73,6 +73,8 @@
         "test": {
           "builder": "@angular/build:karma",
           "options": {
+            "watch": false,
+            "browsers": "ChromeHeadless",
             "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "karma.conf.js",
