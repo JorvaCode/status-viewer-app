@@ -1,6 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { Observable } from 'rxjs';
 
 export interface AuthResponse {
   token?: string;
@@ -13,15 +13,9 @@ export interface AuthResponse {
 })
 export class AuthService {
   private readonly authUrl = 'http://localhost:8080/api/auth/login';
+  private readonly http = inject(HttpClient);
 
-  constructor(private http: HttpClient) {}
-
-  login(username: string, password: string) {
-    return firstValueFrom(
-      this.http.post<AuthResponse>(this.authUrl, {
-        username,
-        password
-      })
-    );
+  login(username: string, password: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(this.authUrl, {username, password});
   }
 }

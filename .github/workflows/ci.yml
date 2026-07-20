@@ -20,6 +20,8 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run build
+      - run: npm run lint
 
       - run: npm test -- --no-watch --browsers=Chrome_Headless_NoSandbox
+
+      - run: npm run build

@@ -1,33 +1,32 @@
-import { Component, signal, computed } from '@angular/core';
+import { Component, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpClientModule } from '@angular/common/http';
 import { AuthService } from './auth.service';
 
 @Component({
-    selector: 'login-page',
+    selector: 'app-login-page',
     standalone: true,
-    imports: [CommonModule, HttpClientModule],
+    imports: [CommonModule],
     templateUrl: './login.component.html',
     styleUrls: ['./login.component.scss']
 })
 export class LoginComponent {
+    private readonly authService = inject(AuthService);
+
     username = signal('');
     password = signal('');
     isLoading = signal(false);
     error = signal('');
     success = signal('');
     token = signal(localStorage.getItem('jwt') ?? '');
-    
+
     readonly isLoggedIn = computed(() => !!this.token());
 
-    constructor(private authService: AuthService) {}
-
-    async onSubmit(event: Event) {
+    onSubmit(event: Event) {
         event.preventDefault();
-        await this.login(this.username(), this.password());
+        this.login(this.username(), this.password());
     }
 
-    async login(username: string, password: string) {
+    login(username: string, password: string) {
         if (!username.trim() || !password.trim()) {
             this.error.set('Usuario y contraseña son requeridos.');
             this.success.set('');
@@ -38,25 +37,27 @@ export class LoginComponent {
         this.error.set('');
         this.success.set('');
 
-        try {
-            const data = await this.authService.login(username, password);
-            const jwt = data.token ?? data.accessToken ?? data.jwt ?? '';
 
-            if (!jwt) {
-                throw new Error('No se recibió un JWT válido.');
+        this.authService.login(username, password).subscribe({
+            next: (data) => {
+                const jwt = data.token ?? data.accessToken ?? data.jwt ?? '';
+                if (!jwt) {
+                    this.error.set('No se recibió un JWT válido.');
+                }
+                localStorage.setItem('jwt', jwt);
+                this.token.set(jwt);
+                this.success.set('Autenticación exitosa. Token almacenado en localStorage.');
+                this.username.set('');
+                this.password.set('');
+            },
+            error: (error) => {
+                const message = error instanceof Error ? error.message : 'Error de autenticación.';
+                this.error.set(message);
+            },
+            complete: () => {
+                this.isLoading.set(false);
             }
-
-            localStorage.setItem('jwt', jwt);
-            this.token.set(jwt);
-            this.success.set('Autenticación exitosa. Token almacenado en localStorage.');
-            this.username.set('');
-            this.password.set('');
-        } catch (error) {
-            const message = error instanceof Error ? error.message : 'Error de autenticación.';
-            this.error.set(message);
-        } finally {
-            this.isLoading.set(false);
-        }
+        });
     }
 
     logout() {
