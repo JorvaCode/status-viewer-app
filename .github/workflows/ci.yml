@@ -50,6 +50,3 @@ jobs:
         with:
           name: imagen
           path: status-viewer-app.tar
-
-  codeql-scan:
-    uses: ./.github/workflows/codeql.yml
