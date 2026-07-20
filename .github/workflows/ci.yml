@@ -25,3 +25,15 @@ jobs:
       - run: npm test -- --no-watch --browsers=Chrome_Headless_NoSandbox
 
       - run: npm run build
+
+      - name: Build Docker image
+        run: |
+          docker build -t status-viewer-app .
+
+      - run: |
+          docker save status-viewer-app > status-viewer-app.tar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: imagen
+          path: status-viewer-app.tar
