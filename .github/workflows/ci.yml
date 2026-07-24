@@ -39,6 +39,7 @@ jobs:
       - name: Build application
         run: npm run build
       
+      # -------------------------------------------------------------
       # - name: Build Docker image
       #   run: docker build -t status-viewer-app .
 
@@ -50,6 +51,7 @@ jobs:
       #   with:
       #     name: imagen
       #     path: status-viewer-app.tar
+      # -------------------------------------------------------------
 
       - name: Login to Quay
         uses: docker/login-action@v3
@@ -58,8 +60,20 @@ jobs:
           username: ${{ secrets.QUAY_USERNAME }}
           password: ${{ secrets.QUAY_PASSWORD }}
 
-      - name: Build Docker image
-        run: docker build -t quay.io/jorvacode/status-viewer-app:latest .
+      # -------------------------------------------------------------
+      # - name: Build Docker image
+      #   run: docker build -t quay.io/jorvacode/status-viewer-app:latest .
 
-      - name: Push image
-        run: docker push quay.io/jorvacode/status-viewer-app:latest
+      # - name: Push image
+      #   run: docker push quay.io/jorvacode/status-viewer-app:latest
+      # -------------------------------------------------------------
+
+      - name: Build and Push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            quay.io/jorvacode/status-viewer-app:latest
+            quay.io/jorvacode/status-viewer-app:${{ github.sha }}
+            
