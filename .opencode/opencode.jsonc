@@ -1,0 +1,28 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  "mcp": {
+    "hello": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "java",
+        "-jar",
+        ".opencode/mcps/mcp-hello/mcp-hello-1.0-SNAPSHOT-all.jar"
+      ]
+    },
+
+    "filesystem": {
+      "type": "local",
+      "enabled": true,
+      "command": [
+        "cmd",
+        "/c",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "C:/Users/Jorva/MCP"
+      ]
+    }
+  }
+}

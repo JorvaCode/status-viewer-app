@@ -1,4 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "github/gpt-4o"
+  "model": "github/gpt-4o-mini",
+  "small_model": "github/gpt-4o-mini",
+  "default_agent": "build"
 }

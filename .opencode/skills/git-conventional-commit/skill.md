@@ -1,5 +1,5 @@
 ---
-name: Git Conventional Commit
+name: git-conventional-commit
 description: Ayuda a generar mensajes de commit siguiendo Conventional Commits.
 ---
 
