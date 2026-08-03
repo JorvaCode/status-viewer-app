@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: status-viewer
+
+spec:
+  replicas: 3
+
+  selector:
+    matchLabels:
+      app: status-viewer
+
+  template:
+    metadata:
+      labels:
+        app: status-viewer
+
+    spec:
+      containers:
+        - name: status-viewer
+
+          image: quay.io/jorvacode/status-viewer-app:latest
+
+          imagePullPolicy: Always
+
+          ports:
+            - containerPort: 80
