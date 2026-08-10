@@ -3,6 +3,11 @@ kind: Deployment
 
 metadata:
   name: status-viewer
+  labels:
+    app: status-viewer
+    component: frontend
+    version: 1.0.0
+    managed-by: jorvacode
 
 spec:
   replicas: 3
@@ -15,14 +20,45 @@ spec:
     metadata:
       labels:
         app: status-viewer
+        component: frontend
+        version: 1.0.0
 
     spec:
       containers:
         - name: status-viewer
-
-          image: quay.io/jorvacode/status-viewer-app:latest
-
-          imagePullPolicy: Always
-
+          image: quay.io/jorvacode/status-viewer-app@sha256:174b496308343b299de784ade6c9827ca0014ac0c8513729fb45b9c721bfc1dc
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
+          env:
+            - name: API_URL
+              value: http://backend:8080
+          envFrom:
+            - configMapRef:
+                name: status-viewer-config
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      #     volumeMounts:
+      #     - name: app-data
+      #       mountPath: /data
+      # volumes:
+      #   - name: app-data
+      #     persistentVolumeClaim:
+      #       claimName: status-viewer-pvc
