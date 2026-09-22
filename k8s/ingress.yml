@@ -15,7 +15,7 @@ spec:
 
   rules:
   - host: status-viewer.local
-    http:
+    http: 
       paths:
       - path: /
         pathType: Prefix
