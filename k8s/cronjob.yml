@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: status-viewer-cronjob
+  namespace: status-viewer
+
+spec:
+  schedule: "*/2 * * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+
+  jobTemplate:
+
+    spec:
+      template:
+
+        spec:
+          restartPolicy: Never
+
+          containers:
+            - name: test
+              image: busybox:1.36
+              command:
+                - sh
+                - -c
+                - "echo Status Viewer - $(date)"
