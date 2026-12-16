@@ -30,7 +30,7 @@ spec:
       #   environment: development
       containers:
         - name: status-viewer
-          image: quay.io/jorvacode/status-viewer-app@sha256:174b496308343b299de784ade6c9827ca0014ac0c8513729fb45b9c721bfc1dc
+          image: quay.io/jorvacode/status-viewer-app@sha256:435634a1f6cdd8feee3dddb4f55864e5c8a83505e0b812e2da683b13c72d1b18
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
