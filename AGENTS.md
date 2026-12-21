@@ -2,7 +2,7 @@
 
 ## Project
 
-Angular 22 single-page app (TypeScript 6, SCSS, Bootstrap 5). Single package — not a monorepo. Backend at `http://localhost:8080` (hardcoded in `src/app/auth.service.ts`).
+Angular 22 single-page app (TypeScript 6, SCSS, Bootstrap 5). Single package — not a monorepo. Backend base URL is configured in `src/environments/` and injected through the `API_BASE_URL` token (`src/app/core/config/api-config.ts`); default is `http://localhost:8080/api`.
 
 ## Commands
 
@@ -29,15 +29,22 @@ CI runs exactly: `npm run lint` → `npm test -- --no-watch --browsers=Chrome_He
 ## Run a single test
 
 ```bash
-npx ng test --include='src/app/login.component.spec.ts'
+npx ng test --include='src/app/features/auth/components/login/login.component.spec.ts'
 npx ng test -- --grep="should create the app"
 ```
 
 ## Architecture
 
-Entry: `src/main.ts` → `bootstrapApplication(App, appConfig)` → `src/app/app.ts` (root component) → `src/app/login.component.ts` (only feature component).
+Entry: `src/main.ts` → `bootstrapApplication(AppComponent, appConfig)` → `src/app/app.component.ts` (minimalist root shell with `<router-outlet>`).
 
-Routes file `src/app/app.routes.ts` is currently empty. `src/app/app.config.ts` provides `HttpClient` and `Router`.
+Feature-based structure under `src/app/`:
+
+- `core/`: singleton/transversal concerns (`config/`, `storage/`, reserved `interceptors/` and `layouts/`).
+- `features/`: business domains (`auth/` and `home/`), each with `components/`, `services/`, `guards/`, `models/`, co-located tests and its own `<feature>.routes.ts`.
+- `shared/`: business-agnostic reusable pieces (reserved `components/`, `directives/`, `pipes/`, `utils/`).
+- Root: only `app.component.ts`, `app.config.ts`, `app.routes.ts` and their co-located specs.
+
+`src/app/app.routes.ts` lazy-loads feature routes with `loadChildren` (`AUTH_ROUTES` for `/login` and `/register`; `HOME_ROUTES` for the guarded `/home`). `src/app/app.config.ts` provides `HttpClient` and `Router`. Path aliases `@app/*`, `@core/*`, `@features/*` and `@shared/*` are defined in `tsconfig.json`.
 
 ## Style conventions
 
@@ -49,7 +56,7 @@ Routes file `src/app/app.routes.ts` is currently empty. `src/app/app.config.ts` 
 ## Gotchas
 
 - `vitest` is a devDependency but is **not configured or used** — all tests use Jasmine + Karma.
-- `app.html` contains a full `<!doctype html>` wrapper, producing nested `<html>`/`<body>` tags (likely a bug).
-- No Angular environment files exist; backend URL is hardcoded.
+- Environments live in `src/environments/` (outside `src/app/`); `angular.json` uses `fileReplacements` in the `development` configuration.
+- Test helpers under `src/app/**/testing/**` are excluded from the app build and coverage instrumentation.
 - Docker image pushes to **Quay.io** (`quay.io/jorvacode/status-viewer-app`), not Docker Hub.
 - Karma uses Puppeteer's bundled Chromium with `--no-sandbox` for CI.

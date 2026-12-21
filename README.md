@@ -54,20 +54,36 @@ El repositorio incluye, además del código de la aplicación:
 .
 ├─ src/
 │  ├─ app/
-│  │  ├─ app.ts / app.html / app.scss             # Componente raíz con <router-outlet>
+│  │  ├─ app.component.ts                         # Componente raíz minimalista (<router-outlet>)
+│  │  ├─ app.component.spec.ts                    # Test unitario del componente raíz
 │  │  ├─ app.config.ts                            # Providers globales (HttpClient, Router)
-│  │  ├─ app.routes.ts                            # Rutas: /login, /register y /home
-│  │  ├─ auth.service.ts                          # Login/registro HTTP y sesión
-│  │  ├─ auth.guard.ts                            # Guard de la ruta privada /home
-│  │  ├─ auth-error.ts                            # Mapeo compartido de errores HTTP
-│  │  ├─ api-config.ts                            # InjectionToken API_BASE_URL
-│  │  ├─ login.component.{ts,html,scss}           # Pantalla de inicio de sesión
-│  │  ├─ register.component.{ts,html,scss}        # Pantalla de registro
-│  │  ├─ home.component.{ts,html,scss}            # Panel privado tras autenticarse
-│  │  ├─ storage/
-│  │  │  └─ storage-adapter.ts                    # StorageAdapter, BrowserStorageAdapter y BROWSER_STORAGE
-│  │  ├─ testing/                                 # Doubles, fixtures y storage en memoria (excluido del build)
-│  │  └─ *.spec.ts / *.integration.spec.ts        # Tests unitarios e integración
+│  │  ├─ app.routes.ts                            # Rutas raíz con lazy loading por feature
+│  │  ├─ app.integration.spec.ts                  # Test de integración de rutas raíz
+│  │  ├─ core/
+│  │  │  ├─ config/api-config.ts                  # InjectionToken API_BASE_URL
+│  │  │  ├─ interceptors/                         # Reservado para interceptores HTTP
+│  │  │  ├─ layouts/                              # Reservado para layouts de aplicación
+│  │  │  └─ storage/
+│  │  │     ├─ storage-adapter.ts                 # StorageAdapter, BrowserStorageAdapter y BROWSER_STORAGE
+│  │  │     └─ testing/in-memory-storage.ts       # Stub de storage en memoria para tests
+│  │  ├─ features/
+│  │  │  ├─ auth/
+│  │  │  │  ├─ auth.routes.ts                     # Rutas lazy de /login y /register
+│  │  │  │  ├─ components/login/                  # LoginComponent, plantilla, estilos y tests
+│  │  │  │  ├─ components/register/               # RegisterComponent, plantilla, estilos y tests
+│  │  │  │  ├─ guards/auth.guard.ts               # Guard de la ruta privada /home
+│  │  │  │  ├─ models/auth.models.ts              # AuthUser, AuthResponse y RegisterRequest
+│  │  │  │  ├─ services/auth.service.ts           # Login/registro HTTP y sesión
+│  │  │  │  ├─ testing/auth-test-doubles.ts       # Spies y fixtures de auth
+│  │  │  │  └─ utils/auth-error.ts                # Mapeo de errores HTTP de auth
+│  │  │  └─ home/
+│  │  │     ├─ home.routes.ts                     # Ruta lazy y protegida /home
+│  │  │     └─ components/home/                   # HomeComponent, plantilla, estilos y tests
+│  │  └─ shared/
+│  │     ├─ components/                           # Reservado para componentes reutilizables
+│  │     ├─ directives/                           # Reservado para directivas
+│  │     ├─ pipes/                                # Reservado para pipes
+│  │     └─ utils/                                # Reservado para utilidades agnósticas
 │  ├─ environments/
 │  │  ├─ environment.ts                           # Configuración de producción
 │  │  └─ environment.development.ts               # Configuración de desarrollo
@@ -85,6 +101,10 @@ El repositorio incluye, además del código de la aplicación:
 ├─ AGENTS.md                               # Guía para agentes de código
 └─ package.json
 ```
+
+Los tests (`*.spec.ts` y `*.integration.spec.ts`) están co-ubicados junto a
+cada archivo fuente. `tsconfig.json` define los alias `@app/*`, `@core/*`,
+`@features/*` y `@shared/*` para evitar imports relativos profundos.
 
 ## Requisitos
 
@@ -115,7 +135,8 @@ token `API_BASE_URL`.
 - `angular.json` aplica `fileReplacements` en la configuración `development`,
   de modo que `ng serve` y `ng build --configuration development` usan
   `environment.development.ts`.
-- `API_BASE_URL` (`src/app/api-config.ts`) es un `InjectionToken<string>` cuya
+- `API_BASE_URL` (`src/app/core/config/api-config.ts`) es un
+  `InjectionToken<string>` cuya
   factoría por defecto devuelve `environment.apiBaseUrl`. `AuthService` lo
   inyecta con `inject()` y construye `/auth/login` y `/auth/register`, por lo
   que los tests pueden sustituirlo fácilmente.
@@ -152,6 +173,10 @@ npm run lint && npm test && npm run build
 ## Flujo de autenticación
 
 ### Rutas activas
+
+Las features se cargan de forma perezosa: `app.routes.ts` usa `loadChildren`
+para `AUTH_ROUTES` (`features/auth/auth.routes.ts`) y `HOME_ROUTES`
+(`features/home/home.routes.ts`).
 
 - `/` → redirige a `/login`.
 - `/login` → `LoginComponent`.
@@ -217,7 +242,7 @@ npm run test:coverage:integration # Integración + coverage/integration/index.ht
 Para ejecutar un único spec:
 
 ```bash
-npx ng test --include='src/app/login.component.spec.ts'
+npx ng test --include='src/app/features/auth/components/login/login.component.spec.ts'
 ```
 
 En CI se ejecuta con flags específicos para el contenedor:
