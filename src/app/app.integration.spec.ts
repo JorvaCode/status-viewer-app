@@ -2,12 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Router, provideRouter } from '@angular/router';
-import { API_BASE_URL } from './api-config';
-import { App } from './app';
+import { API_BASE_URL } from '@core/config/api-config';
+import { BROWSER_STORAGE } from '@core/storage/storage-adapter';
+import { InMemoryStorageAdapter } from '@core/storage/testing/in-memory-storage';
+import { AUTH_USER_FIXTURE, TEST_API_BASE_URL } from '@features/auth/testing/auth-test-doubles';
+import { AppComponent } from './app.component';
 import { routes } from './app.routes';
-import { BROWSER_STORAGE } from './storage/storage-adapter';
-import { AUTH_USER_FIXTURE, TEST_API_BASE_URL } from './testing/auth-test-doubles';
-import { InMemoryStorageAdapter } from './testing/in-memory-storage';
 
 describe('App integration', () => {
   let router: Router;
@@ -16,7 +16,7 @@ describe('App integration', () => {
   beforeEach(async () => {
     storage = new InMemoryStorageAdapter();
     await TestBed.configureTestingModule({
-      imports: [App],
+      imports: [AppComponent],
       providers: [
         provideRouter(routes),
         provideLocationMocks(),
@@ -30,7 +30,7 @@ describe('App integration', () => {
   });
 
   async function renderAt(url: string): Promise<HTMLElement> {
-    const fixture = TestBed.createComponent(App);
+    const fixture = TestBed.createComponent(AppComponent);
     await router.navigateByUrl(url);
     fixture.detectChanges();
     await fixture.whenStable();

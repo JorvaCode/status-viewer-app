@@ -84,7 +84,10 @@
             "karmaConfig": "karma.conf.js",
             "styles": ["src/styles.scss"],
             "scripts": [],
-            "codeCoverageExclude": ["src/app/testing/**"]
+            "codeCoverageExclude": [
+              "src/app/core/storage/testing/**",
+              "src/app/features/auth/testing/**"
+            ]
           }
         },
         "lint": {

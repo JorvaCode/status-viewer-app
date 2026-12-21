@@ -8,5 +8,9 @@
     "types": []
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts", "src/app/testing/**"]
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/app/core/storage/testing/**",
+    "src/app/features/auth/testing/**"
+  ]
 }
