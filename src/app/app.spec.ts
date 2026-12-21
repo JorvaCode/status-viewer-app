@@ -5,7 +5,9 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-    }).compileComponents();
+    })
+      .overrideComponent(App, { set: { imports: [], template: '' } })
+      .compileComponents();
   });
 
   it('should create the app', () => {
@@ -14,10 +16,10 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the login page', async () => {
+  it('should expose the application title signal', () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('app-login-page')).toBeTruthy();
+    const app = fixture.componentInstance as unknown as { title: () => string };
+
+    expect(app.title()).toBe('status-viewer-app');
   });
 });

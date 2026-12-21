@@ -1,0 +1,26 @@
+<div class="login-shell">
+  <main class="login-card">
+    <h1 class="login-title">Panel principal</h1>
+
+    <section class="status-box success">
+      Bienvenido{{ user()?.username ? ', ' + user()?.username : '' }}. Sesión iniciada
+      correctamente.
+    </section>
+
+    @if (user()) {
+      <div class="token-block">
+        <strong>Usuario:</strong>
+        <p>{{ user()?.email ?? user()?.username }}</p>
+      </div>
+    }
+
+    <div class="token-block">
+      <strong>JWT:</strong>
+      <p>{{ token() }}</p>
+    </div>
+
+    <div class="login-actions">
+      <button type="button" (click)="logout()">Cerrar sesión</button>
+    </div>
+  </main>
+</div>

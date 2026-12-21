@@ -1,68 +1,78 @@
 import { Component, signal, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+import { getAuthErrorMessage } from './auth-error';
 import { AuthService } from './auth.service';
 
 @Component({
-    selector: 'app-login-page',
-    standalone: true,
-    imports: [CommonModule],
-    templateUrl: './login.component.html',
-    styleUrls: ['./login.component.scss']
+  selector: 'app-login-page',
+  standalone: true,
+  imports: [CommonModule, RouterLink],
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.scss'],
 })
 export class LoginComponent {
-    private readonly authService = inject(AuthService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
-    username = signal('');
-    password = signal('');
-    isLoading = signal(false);
-    error = signal('');
-    success = signal('');
-    token = signal(localStorage.getItem('jwt') ?? '');
+  private readonly errorMessages = {
+    badRequestFallback: 'Credenciales inválidas.',
+    defaultError: 'Error de autenticación.',
+  };
 
-    readonly isLoggedIn = computed(() => !!this.token());
+  username = signal('');
+  password = signal('');
+  isLoading = signal(false);
+  error = signal('');
+  success = signal('');
+  token = signal(this.authService.getToken());
 
-    onSubmit(event: Event) {
-        event.preventDefault();
-        this.login(this.username(), this.password());
+  readonly isLoggedIn = computed(() => !!this.token());
+
+  onSubmit(event: Event) {
+    event.preventDefault();
+    this.login(this.username(), this.password());
+  }
+
+  login(username: string, password: string) {
+    if (!username.trim() || !password.trim()) {
+      this.error.set('Usuario y contraseña son requeridos.');
+      this.success.set('');
+      return;
     }
 
-    login(username: string, password: string) {
-        if (!username.trim() || !password.trim()) {
-            this.error.set('Usuario y contraseña son requeridos.');
-            this.success.set('');
+    this.isLoading.set(true);
+    this.error.set('');
+    this.success.set('');
+
+    this.authService
+      .login(username, password)
+      .pipe(finalize(() => this.isLoading.set(false)))
+      .subscribe({
+        next: (data) => {
+          const jwt = this.authService.saveSession(data);
+          if (!jwt) {
+            this.authService.clearSession();
+            this.error.set('No se recibió un JWT válido.');
             return;
-        }
+          }
 
-        this.isLoading.set(true);
-        this.error.set('');
-        this.success.set('');
+          this.token.set(jwt);
+          this.success.set('Autenticación exitosa. Redirigiendo...');
+          this.username.set('');
+          this.password.set('');
+          void this.router.navigate(['/home']);
+        },
+        error: (error: unknown) => {
+          this.error.set(getAuthErrorMessage(error, this.errorMessages));
+        },
+      });
+  }
 
-
-        this.authService.login(username, password).subscribe({
-            next: (data) => {
-                const jwt = data.token ?? data.accessToken ?? data.jwt ?? '';
-                if (!jwt) {
-                    this.error.set('No se recibió un JWT válido.');
-                }
-                localStorage.setItem('jwt', jwt);
-                this.token.set(jwt);
-                this.success.set('Autenticación exitosa. Token almacenado en localStorage.');
-                this.username.set('');
-                this.password.set('');
-            },
-            error: (error) => {
-                const message = error instanceof Error ? error.message : 'Error de autenticación.';
-                this.error.set(message);
-            },
-            complete: () => {
-                this.isLoading.set(false);
-            }
-        });
-    }
-
-    logout() {
-        localStorage.removeItem('jwt');
-        this.token.set('');
-        this.success.set('Sesión cerrada.');
-    }
+  logout() {
+    this.authService.clearSession();
+    this.token.set('');
+    this.success.set('Sesión cerrada.');
+  }
 }

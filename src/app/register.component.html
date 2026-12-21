@@ -1,0 +1,66 @@
+<div class="login-shell">
+  <main class="login-card">
+    <h1 class="login-title">Crear cuenta</h1>
+
+    <form (submit)="onSubmit($event)" novalidate>
+      <div class="login-field">
+        <label for="register-username">Usuario</label>
+        <input
+          id="register-username"
+          name="username"
+          type="text"
+          [value]="username()"
+          (input)="username.set($any($event.target).value)"
+          autocomplete="username"
+          required
+        />
+      </div>
+
+      <div class="login-field">
+        <label for="register-email">Correo electrónico</label>
+        <input
+          id="register-email"
+          name="email"
+          type="email"
+          [value]="email()"
+          (input)="email.set($any($event.target).value)"
+          autocomplete="email"
+          required
+        />
+      </div>
+
+      <div class="login-field">
+        <label for="register-password">Contraseña</label>
+        <input
+          id="register-password"
+          name="password"
+          type="password"
+          [value]="password()"
+          (input)="password.set($any($event.target).value)"
+          autocomplete="new-password"
+          required
+        />
+      </div>
+
+      @if (error()) {
+        <div class="status-box error" role="alert">{{ error() }}</div>
+      }
+      @if (success()) {
+        <div class="status-box success" role="status">{{ success() }}</div>
+      }
+
+      <div class="login-actions">
+        <button type="submit" [disabled]="isLoading()">
+          @if (isLoading()) {
+            <span class="spinner" aria-hidden="true"></span>
+            Registrando...
+          } @else {
+            Registrarse
+          }
+        </button>
+      </div>
+
+      <p class="auth-switch">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
+    </form>
+  </main>
+</div>
