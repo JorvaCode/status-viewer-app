@@ -1,8 +1,9 @@
 # status-viewer-app
 
-Aplicación SPA en **Angular 22** con una pantalla de login y un visor de estado.
-El login consume un backend en `http://localhost:8080`, guarda el JWT en
-`localStorage` y muestra el estado de la sesión.
+Aplicación SPA en **Angular 22** con pantallas de **login**, **registro** y un
+**panel principal** protegido. Consume un backend en `http://localhost:8080`
+(configurable mediante ficheros de entorno) y gestiona la sesión a través de un
+adaptador de almacenamiento inyectable con protección para navegador/SSR.
 
 El repositorio incluye, además del código de la aplicación:
 
@@ -20,9 +21,10 @@ El repositorio incluye, además del código de la aplicación:
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Requisitos](#requisitos)
 - [Puesta en marcha](#puesta-en-marcha)
+- [Configuración de entornos](#configuración-de-entornos)
 - [Scripts disponibles](#scripts-disponibles)
 - [Flujo de autenticación](#flujo-de-autenticación)
-- [Tests](#tests)
+- [Tests y cobertura](#tests-y-cobertura)
 - [Build y Docker](#build-y-docker)
 - [Integración continua](#integración-continua)
 - [Kubernetes (`k8s/`)](#kubernetes-k8s)
@@ -34,17 +36,17 @@ El repositorio incluye, además del código de la aplicación:
 
 ## Stack
 
-| Capa          | Tecnología                                      |
-| ------------- | ----------------------------------------------- |
-| Framework     | Angular 22 (standalone components, signals)     |
-| Lenguaje      | TypeScript 6                                    |
-| Estilos       | SCSS + Bootstrap 5                              |
-| HTTP          | `@angular/common/http`                          |
-| Tests         | Jasmine + Karma (ChromeHeadless)                |
-| Lint/format   | ESLint (angular-eslint) + Prettier              |
-| Servidor prod | nginx:alpine (imagen Docker)                    |
-| Orquestación  | Kubernetes (Deployment, Service, Ingress...)    |
-| Registro      | Quay.io (`quay.io/jorvacode/status-viewer-app`) |
+| Capa          | Tecnología                                          |
+| ------------- | --------------------------------------------------- |
+| Framework     | Angular 22 (standalone components, signals)         |
+| Lenguaje      | TypeScript 6                                        |
+| Estilos       | SCSS + Bootstrap 5                                  |
+| HTTP          | `@angular/common/http`                              |
+| Tests         | Jasmine + Karma (ChromeHeadless) + `karma-coverage` |
+| Lint/format   | ESLint (angular-eslint) + Prettier                  |
+| Servidor prod | nginx:alpine (imagen Docker)                        |
+| Orquestación  | Kubernetes (Deployment, Service, Ingress...)        |
+| Registro      | Quay.io (`quay.io/jorvacode/status-viewer-app`)     |
 
 ## Estructura del proyecto
 
@@ -52,15 +54,30 @@ El repositorio incluye, además del código de la aplicación:
 .
 ├─ src/
 │  ├─ app/
-│  │  ├─ app.ts / app.html / app.scss      # Componente raíz
-│  │  ├─ app.config.ts                     # Providers (HttpClient, Router)
-│  │  ├─ app.routes.ts                     # Rutas (vacío por ahora)
-│  │  ├─ auth.service.ts                   # POST al backend de login
-│  │  └─ login.component.{ts,html,scss}    # Pantalla de login
-│  ├─ main.ts                              # bootstrapApplication
+│  │  ├─ app.ts / app.html / app.scss             # Componente raíz con <router-outlet>
+│  │  ├─ app.config.ts                            # Providers globales (HttpClient, Router)
+│  │  ├─ app.routes.ts                            # Rutas: /login, /register y /home
+│  │  ├─ auth.service.ts                          # Login/registro HTTP y sesión
+│  │  ├─ auth.guard.ts                            # Guard de la ruta privada /home
+│  │  ├─ auth-error.ts                            # Mapeo compartido de errores HTTP
+│  │  ├─ api-config.ts                            # InjectionToken API_BASE_URL
+│  │  ├─ login.component.{ts,html,scss}           # Pantalla de inicio de sesión
+│  │  ├─ register.component.{ts,html,scss}        # Pantalla de registro
+│  │  ├─ home.component.{ts,html,scss}            # Panel privado tras autenticarse
+│  │  ├─ storage/
+│  │  │  └─ storage-adapter.ts                    # StorageAdapter, BrowserStorageAdapter y BROWSER_STORAGE
+│  │  ├─ testing/                                 # Doubles, fixtures y storage en memoria (excluido del build)
+│  │  └─ *.spec.ts / *.integration.spec.ts        # Tests unitarios e integración
+│  ├─ environments/
+│  │  ├─ environment.ts                           # Configuración de producción
+│  │  └─ environment.development.ts               # Configuración de desarrollo
+│  ├─ main.ts                                     # bootstrapApplication
 │  ├─ index.html
 │  └─ styles.scss
-├─ k8s/                                    # Manifiestos de Kubernetes
+├─ scripts/
+│  ├─ run-tests.mjs                               # Runner de tests y cobertura por modo
+│  └─ open-coverage.mjs                           # Apertura del reporte HTML en el navegador
+├─ k8s/                                           # Manifiestos de Kubernetes
 ├─ .opencode/                              # Configuración de OpenCode
 ├─ .github/workflows/                      # CI (Angular CI + CodeQL)
 ├─ dockerfile                              # nginx + dist compilado
@@ -87,21 +104,41 @@ npm start
 
 La aplicación queda disponible en <http://localhost:4200/>.
 
-El backend de autenticación debe estar escuchando en
-`http://localhost:8080/api/auth/login`. La URL está **hardcodeada** en
-`src/app/auth.service.ts`; no existen ficheros de entorno de Angular.
+El backend debe escuchar en `http://localhost:8080/api`. La URL base se
+configura en los ficheros de entorno y se inyecta en `AuthService` mediante el
+token `API_BASE_URL`.
+
+## Configuración de entornos
+
+- `src/environments/environment.ts`: configuración por defecto (producción).
+- `src/environments/environment.development.ts`: configuración de desarrollo.
+- `angular.json` aplica `fileReplacements` en la configuración `development`,
+  de modo que `ng serve` y `ng build --configuration development` usan
+  `environment.development.ts`.
+- `API_BASE_URL` (`src/app/api-config.ts`) es un `InjectionToken<string>` cuya
+  factoría por defecto devuelve `environment.apiBaseUrl`. `AuthService` lo
+  inyecta con `inject()` y construye `/auth/login` y `/auth/register`, por lo
+  que los tests pueden sustituirlo fácilmente.
 
 ## Scripts disponibles
 
-| Comando                  | Descripción                                            |
-| ------------------------ | ------------------------------------------------------ |
-| `npm start`              | Servidor de desarrollo en `http://localhost:4200/`     |
-| `npm run build`          | Build de producción en `dist/status-viewer-app/`       |
-| `npm run watch`          | Build en modo watch (configuración development)        |
-| `npm test`               | Tests con Jasmine/Karma en ChromeHeadless (una pasada) |
-| `npm run lint`           | ESLint sobre `src/**/*.ts` y `src/**/*.html`           |
-| `npx prettier --check .` | Comprueba el formato                                   |
-| `npx prettier --write .` | Aplica el formato                                      |
+| Comando                             | Descripción                                                          |
+| ----------------------------------- | -------------------------------------------------------------------- |
+| `npm start`                         | Servidor de desarrollo en `http://localhost:4200/`                   |
+| `npm run build`                     | Build de producción en `dist/status-viewer-app/`                     |
+| `npm run watch`                     | Build en modo watch (configuración development)                      |
+| `npm test`                          | Toda la suite (unitarios + integración) con Jasmine/Karma            |
+| `npm run test:unit`                 | Solo tests unitarios (`*.spec.ts`, excluye `*.integration.spec.ts`)  |
+| `npm run test:integration`          | Solo tests de integración (`*.integration.spec.ts`)                  |
+| `npm run test:coverage`             | Toda la suite + reporte HTML en `coverage/total/index.html`          |
+| `npm run test:coverage:unit`        | Solo unitarios + reporte HTML en `coverage/unit/index.html`          |
+| `npm run test:coverage:integration` | Solo integración + reporte HTML en `coverage/integration/index.html` |
+| `npm run coverage:open`             | Abre `coverage/total/index.html` en el navegador                     |
+| `npm run coverage:open:unit`        | Abre `coverage/unit/index.html` en el navegador                      |
+| `npm run coverage:open:integration` | Abre `coverage/integration/index.html` en el navegador               |
+| `npm run lint`                      | ESLint sobre `src/**/*.ts` y `src/**/*.html`                         |
+| `npx prettier --check .`            | Comprueba el formato                                                 |
+| `npx prettier --write .`            | Aplica el formato                                                    |
 
 Orden de verificación recomendado antes de abrir un PR:
 
@@ -114,22 +151,67 @@ npm run lint && npm test && npm run build
 
 ## Flujo de autenticación
 
-1. `LoginComponent` mantiene `username`, `password`, `isLoading`, `error` y
-   `token` como **signals**.
+### Rutas activas
+
+- `/` → redirige a `/login`.
+- `/login` → `LoginComponent`.
+- `/register` → `RegisterComponent`.
+- `/home` → `HomeComponent`, protegida por `authGuard`; sin token redirige a
+  `/login`.
+- `**` → redirige a `/login`.
+
+### Componentes, Signals y sesión
+
+1. `LoginComponent` y `RegisterComponent` son standalone y gestionan el
+   formulario con **signals** (`username`, `email`, `password`, `isLoading`,
+   `error`, `success`) y validaciones manuales antes de enviar. `LoginComponent`
+   mantiene además `token` e `isLoggedIn` como `computed`.
 2. Al enviar el formulario, `AuthService.login()` hace
-   `POST http://localhost:8080/api/auth/login` con `{ username, password }`.
-3. La respuesta puede traer el token en `token`, `accessToken` o `jwt`.
-4. El token se guarda en `localStorage` bajo la clave `jwt` y se muestra en
-   pantalla.
-5. `logout()` elimina la clave y limpia el estado.
+   `POST ${API_BASE_URL}/auth/login` con `{ username, password }` y
+   `AuthService.register()` hace `POST ${API_BASE_URL}/auth/register` con
+   `{ username, email, password }`.
+3. La respuesta puede traer el token en `accessToken`, `token` o `jwt`. En caso
+   de éxito (`200`/`201`), `AuthService.saveSession()` guarda el token bajo la
+   clave `jwt` y el usuario bajo `user` en el `StorageAdapter` inyectado
+   (`BROWSER_STORAGE`).
+4. `BROWSER_STORAGE` usa `BrowserStorageAdapter`, que comprueba la existencia
+   de `window.localStorage` y degrada de forma segura si no está disponible
+   (SSR, navegación privada o cuota agotada). En tests se sustituye por
+   `InMemoryStorageAdapter`.
+5. Tras autenticarse, el componente navega a `/home`. `HomeComponent` muestra
+   usuario y JWT; `logout()` limpia la sesión mediante `AuthService` y navega a
+   `/login`.
+6. Los errores HTTP (`400`, `500`, `0`, etc.) se traducen a mensajes claros con
+   `getAuthErrorMessage()` y se muestran en las alertas de los formularios.
 
-La UI usa los bloques de control de Angular (`@if`) y muestra el formulario o
-el estado de sesión según `isLoggedIn()`.
+## Tests y cobertura
 
-## Tests
+El runner es **Jasmine + Karma** con Chromium de Puppeteer (`karma.conf.js`).
+La cobertura usa `karma-coverage` con reportes HTML y `text-summary`, y la
+carpeta `coverage/` está ignorada en `.gitignore`.
+
+### Estrategia de testing
+
+- **Tests unitarios (`*.spec.ts`, sin `.integration`):** aíslan cada pieza.
+  Los componentes mockean `AuthService` y `Router` con spies de Jasmine;
+  `AuthService` usa `HttpTestingController` para el borde HTTP y un
+  `InMemoryStorageAdapter` + `API_BASE_URL` de prueba para no depender del
+  estado global del navegador. El guard y las utilidades se prueban como
+  funciones puras.
+- **Tests de integración (`*.integration.spec.ts`):** usan
+  `RouterTestingHarness` y piezas reales (componentes, rutas, `AuthService`,
+  `authGuard`) dejando los mocks únicamente en los bordes externos: red HTTP
+  con `HttpTestingController`, storage en memoria y URL de API de test.
+
+### Comandos
 
 ```bash
-npm test
+npm test                        # Toda la suite (unitarios + integración)
+npm run test:unit               # Solo unitarios
+npm run test:integration        # Solo integración
+npm run test:coverage           # Suite completa + coverage/total/index.html
+npm run test:coverage:unit      # Unitarios + coverage/unit/index.html
+npm run test:coverage:integration # Integración + coverage/integration/index.html
 ```
 
 Para ejecutar un único spec:
@@ -142,6 +224,37 @@ En CI se ejecuta con flags específicos para el contenedor:
 
 ```bash
 npm test -- --no-watch --browsers=Chrome_Headless_NoSandbox
+```
+
+### Visualizar reportes de cobertura
+
+Los scripts `test:coverage*` generan un `index.html` navegable:
+
+- `coverage/total/index.html`
+- `coverage/unit/index.html`
+- `coverage/integration/index.html`
+
+Puedes abrirlos con los scripts incluidos:
+
+```bash
+npm run coverage:open
+npm run coverage:open:unit
+npm run coverage:open:integration
+```
+
+O abrir el archivo directamente:
+
+```powershell
+# Windows (PowerShell/cmd)
+start coverage\total\index.html
+start coverage\unit\index.html
+start coverage\integration\index.html
+```
+
+```bash
+# macOS / Linux
+open coverage/total/index.html
+xdg-open coverage/unit/index.html
 ```
 
 ## Build y Docker
@@ -373,10 +486,6 @@ directorio.
 
 ## Problemas conocidos
 
-- `src/app/app.html` incluye un documento HTML completo (`<!doctype html>`,
-  `<html>`, `<body>`), lo que produce etiquetas anidadas dentro del
-  `index.html`. Es probable que sea un bug pendiente de limpiar.
-- La URL del backend está hardcodeada y no hay `environment.ts`.
 - `vitest` aparece en `devDependencies` pero no está configurado: los tests usan
   Jasmine + Karma.
 - El `Deployment` usa un digest fijo de la imagen; hay que actualizarlo a mano
