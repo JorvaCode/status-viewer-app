@@ -39,12 +39,31 @@ Entry: `src/main.ts` → `bootstrapApplication(AppComponent, appConfig)` → `sr
 
 Feature-based structure under `src/app/`:
 
-- `core/`: singleton/transversal concerns (`config/`, `storage/`, reserved `interceptors/` and `layouts/`).
-- `features/`: business domains (`auth/` and `home/`), each with `components/`, `services/`, `guards/`, `models/`, co-located tests and its own `<feature>.routes.ts`.
+- `core/`: singleton/transversal concerns (`config/`, `interceptors/`, `storage/`, reserved `layouts/`). `interceptors/auth.interceptor.ts` adds `Authorization: Bearer <token>` to requests targeting `API_BASE_URL`.
+- `features/`: business domains (`auth/`, `home/` and `mqtt/`), each with `components/`, `services/`, `guards/`, `models/`, co-located tests and its own `<feature>.routes.ts`.
 - `shared/`: business-agnostic reusable pieces (reserved `components/`, `directives/`, `pipes/`, `utils/`).
 - Root: only `app.component.ts`, `app.config.ts`, `app.routes.ts` and their co-located specs.
 
-`src/app/app.routes.ts` lazy-loads feature routes with `loadChildren` (`AUTH_ROUTES` for `/login` and `/register`; `HOME_ROUTES` for the guarded `/home`). `src/app/app.config.ts` provides `HttpClient` and `Router`. Path aliases `@app/*`, `@core/*`, `@features/*` and `@shared/*` are defined in `tsconfig.json`.
+`src/app/app.routes.ts` lazy-loads feature routes with `loadChildren` (`AUTH_ROUTES` for `/login` and `/register`; `HOME_ROUTES` for the guarded `/home`; `MQTT_ROUTES` for the guarded `/mqtt`). `src/app/app.config.ts` provides `HttpClient` with the functional `authInterceptor` (`withInterceptors([authInterceptor])`) and `Router`. Path aliases `@app/*`, `@core/*`, `@features/*` and `@shared/*` are defined in `tsconfig.json`.
+
+## OpenCode skills and SDD workflow
+
+Project skills live in `.opencode/skills/<id>/SKILL.md` (uppercase `SKILL.md` is required for native discovery):
+
+- `angular-component` — standalone components, Signals, accessibility, Bootstrap 5.
+- `angular-service` — services, SOLID, `inject()`, tokens (`API_BASE_URL`, `BROWSER_STORAGE`), typed models, HTTP errors.
+- `angular-routing-guards` — lazy feature routes, functional guards and interceptors.
+- `angular-testing` — pure unit specs (`*.spec.ts`) vs integration specs (`*.integration.spec.ts`), doubles and coverage.
+- `sdd-workflow` — Spec-Driven Development methodology and spec structure.
+- `git-conventional-commit` — Conventional Commits messages.
+
+SDD commands live in `.opencode/commands/`:
+
+- `/spec-feature <requisito>` — create `docs/specs/<feature>.md` from `docs/sdd/SPEC_TEMPLATE.md`; asks clarifying questions before coding.
+- `/implement-spec docs/specs/<feature>.md` — implement an approved spec applying the Angular skills above.
+- `/verify-spec docs/specs/<feature>.md` — verify AC against unit/integration tests, run lint/tests/coverage/build and report compliance.
+
+Workflow: Idea → `/spec-feature` → review/approve spec (`Approved`) → `/implement-spec` → `/verify-spec` → commit with `git-conventional-commit`. Templates and the developer guide are in `docs/sdd/SPEC_TEMPLATE.md` and `docs/sdd/WORKFLOW.md`; specs are versioned in `docs/specs/`.
 
 ## Style conventions
 
@@ -58,5 +77,6 @@ Feature-based structure under `src/app/`:
 - `vitest` is a devDependency but is **not configured or used** — all tests use Jasmine + Karma.
 - Environments live in `src/environments/` (outside `src/app/`); `angular.json` uses `fileReplacements` in the `development` configuration.
 - Test helpers under `src/app/**/testing/**` are excluded from the app build and coverage instrumentation.
+- The backend requires JWT on `/api/mqtt/publish`; `authInterceptor` only attaches `Authorization: Bearer <token>` to `API_BASE_URL` requests when a token exists in storage.
 - Docker image pushes to **Quay.io** (`quay.io/jorvacode/status-viewer-app`), not Docker Hub.
 - Karma uses Puppeteer's bundled Chromium with `--no-sandbox` for CI.

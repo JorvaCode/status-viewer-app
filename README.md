@@ -24,6 +24,7 @@ El repositorio incluye, además del código de la aplicación:
 - [Configuración de entornos](#configuración-de-entornos)
 - [Scripts disponibles](#scripts-disponibles)
 - [Flujo de autenticación](#flujo-de-autenticación)
+- [Flujo MQTT](#flujo-mqtt)
 - [Tests y cobertura](#tests-y-cobertura)
 - [Build y Docker](#build-y-docker)
 - [Integración continua](#integración-continua)
@@ -56,12 +57,12 @@ El repositorio incluye, además del código de la aplicación:
 │  ├─ app/
 │  │  ├─ app.component.ts                         # Componente raíz minimalista (<router-outlet>)
 │  │  ├─ app.component.spec.ts                    # Test unitario del componente raíz
-│  │  ├─ app.config.ts                            # Providers globales (HttpClient, Router)
+│  │  ├─ app.config.ts                            # Providers globales (HttpClient con authInterceptor, Router)
 │  │  ├─ app.routes.ts                            # Rutas raíz con lazy loading por feature
 │  │  ├─ app.integration.spec.ts                  # Test de integración de rutas raíz
 │  │  ├─ core/
 │  │  │  ├─ config/api-config.ts                  # InjectionToken API_BASE_URL
-│  │  │  ├─ interceptors/                         # Reservado para interceptores HTTP
+│  │  │  ├─ interceptors/auth.interceptor.ts      # Adjunta Authorization: Bearer a la API
 │  │  │  ├─ layouts/                              # Reservado para layouts de aplicación
 │  │  │  └─ storage/
 │  │  │     ├─ storage-adapter.ts                 # StorageAdapter, BrowserStorageAdapter y BROWSER_STORAGE
@@ -76,9 +77,16 @@ El repositorio incluye, además del código de la aplicación:
 │  │  │  │  ├─ services/auth.service.ts           # Login/registro HTTP y sesión
 │  │  │  │  ├─ testing/auth-test-doubles.ts       # Spies y fixtures de auth
 │  │  │  │  └─ utils/auth-error.ts                # Mapeo de errores HTTP de auth
-│  │  │  └─ home/
-│  │  │     ├─ home.routes.ts                     # Ruta lazy y protegida /home
-│  │  │     └─ components/home/                   # HomeComponent, plantilla, estilos y tests
+│  │  │  ├─ home/
+│  │  │  │  ├─ home.routes.ts                     # Ruta lazy y protegida /home
+│  │  │  │  └─ components/home/                   # HomeComponent, plantilla, estilos y tests
+│  │  │  └─ mqtt/
+│  │  │     ├─ mqtt.routes.ts                     # Ruta lazy y protegida /mqtt
+│  │  │     ├─ components/mqtt-publish/           # MqttPublishComponent, plantilla, estilos y tests
+│  │  │     ├─ models/mqtt.models.ts              # PublishMqttRequest
+│  │  │     ├─ services/mqtt.service.ts           # POST /mqtt/publish con respuesta texto
+│  │  │     ├─ testing/mqtt-test-doubles.ts       # Spy y fixtures de MQTT
+│  │  │     └─ utils/mqtt-error.ts                # Mapeo de errores HTTP de MQTT
 │  │  └─ shared/
 │  │     ├─ components/                           # Reservado para componentes reutilizables
 │  │     ├─ directives/                           # Reservado para directivas
@@ -94,6 +102,9 @@ El repositorio incluye, además del código de la aplicación:
 │  ├─ run-tests.mjs                               # Runner de tests y cobertura por modo
 │  └─ open-coverage.mjs                           # Apertura del reporte HTML en el navegador
 ├─ k8s/                                           # Manifiestos de Kubernetes
+├─ docs/
+│  ├─ sdd/                                        # Guía y plantilla del flujo SDD
+│  └─ specs/                                      # Especificaciones versionadas por feature
 ├─ .opencode/                              # Configuración de OpenCode
 ├─ .github/workflows/                      # CI (Angular CI + CodeQL)
 ├─ dockerfile                              # nginx + dist compilado
@@ -137,9 +148,10 @@ token `API_BASE_URL`.
   `environment.development.ts`.
 - `API_BASE_URL` (`src/app/core/config/api-config.ts`) es un
   `InjectionToken<string>` cuya
-  factoría por defecto devuelve `environment.apiBaseUrl`. `AuthService` lo
-  inyecta con `inject()` y construye `/auth/login` y `/auth/register`, por lo
-  que los tests pueden sustituirlo fácilmente.
+  factoría por defecto devuelve `environment.apiBaseUrl`. `AuthService`,
+  `MqttService` y `authInterceptor` lo inyectan con `inject()` y construyen las
+  URLs (`/auth/login`, `/auth/register`, `/mqtt/publish`), por lo que los tests
+  pueden sustituirlo fácilmente.
 
 ## Scripts disponibles
 
@@ -175,14 +187,16 @@ npm run lint && npm test && npm run build
 ### Rutas activas
 
 Las features se cargan de forma perezosa: `app.routes.ts` usa `loadChildren`
-para `AUTH_ROUTES` (`features/auth/auth.routes.ts`) y `HOME_ROUTES`
-(`features/home/home.routes.ts`).
+para `AUTH_ROUTES` (`features/auth/auth.routes.ts`), `HOME_ROUTES`
+(`features/home/home.routes.ts`) y `MQTT_ROUTES` (`features/mqtt/mqtt.routes.ts`).
 
 - `/` → redirige a `/login`.
 - `/login` → `LoginComponent`.
 - `/register` → `RegisterComponent`.
 - `/home` → `HomeComponent`, protegida por `authGuard`; sin token redirige a
   `/login`.
+- `/mqtt` → `MqttPublishComponent`, protegida por `authGuard`; sin token
+  redirige a `/login`.
 - `**` → redirige a `/login`.
 
 ### Componentes, Signals y sesión
@@ -208,6 +222,38 @@ para `AUTH_ROUTES` (`features/auth/auth.routes.ts`) y `HOME_ROUTES`
    `/login`.
 6. Los errores HTTP (`400`, `500`, `0`, etc.) se traducen a mensajes claros con
    `getAuthErrorMessage()` y se muestran en las alertas de los formularios.
+7. `HomeComponent` incluye un enlace `routerLink="/mqtt"` («Publicar mensaje
+   MQTT») para navegar a la página de publicación.
+
+## Flujo MQTT
+
+### Interceptor de autenticación
+
+`src/app/core/interceptors/auth.interceptor.ts` define el interceptor funcional
+`authInterceptor`, registrado en `app.config.ts` con
+`provideHttpClient(withInterceptors([authInterceptor]))`.
+
+- Obtiene el token con `AuthService.getToken()`.
+- Si hay token y la URL empieza por `API_BASE_URL` (normalizada sin `/` final),
+  clona la petición añadiendo la cabecera `Authorization: Bearer <token>`.
+- Si no hay token o la petición va a una URL externa, delega sin cambios.
+
+El backend protege `/api/mqtt/publish` con `JwtAuthenticationFilter`, por lo que
+sin esta cabecera responde `401`.
+
+### Publicación de mensajes
+
+1. `MqttPublishComponent` (standalone, en `/mqtt`) gestiona con signals `topic`,
+   `message`, `isLoading`, `error` y `success`.
+2. Valida antes de enviar: `topic` y `message` requeridos, `topic` sin espacios
+   y `message` de hasta 500 caracteres. Los valores se recortan (`trim`).
+3. `MqttService.publish()` hace
+   `POST ${API_BASE_URL}/mqtt/publish?topic=...&message=...` con
+   `responseType: 'text'`; el `authInterceptor` añade el JWT.
+4. En éxito muestra `Mensaje MQTT enviado correctamente.`, limpia el mensaje y
+   conserva el topic. En error conserva ambos campos y muestra el mensaje
+   traducido por `getMqttErrorMessage()` (`500` con texto del backend, `500`
+   vacío, `0`, otros estados como `401`, `Error` y valores desconocidos).
 
 ## Tests y cobertura
 
@@ -218,15 +264,20 @@ carpeta `coverage/` está ignorada en `.gitignore`.
 ### Estrategia de testing
 
 - **Tests unitarios (`*.spec.ts`, sin `.integration`):** aíslan cada pieza.
-  Los componentes mockean `AuthService` y `Router` con spies de Jasmine;
-  `AuthService` usa `HttpTestingController` para el borde HTTP y un
-  `InMemoryStorageAdapter` + `API_BASE_URL` de prueba para no depender del
-  estado global del navegador. El guard y las utilidades se prueban como
-  funciones puras.
+  Los componentes mockean sus servicios y `Router` con spies de Jasmine;
+  `AuthService`, `MqttService` y `authInterceptor` usan `HttpTestingController`
+  para el borde HTTP y un `InMemoryStorageAdapter` + `API_BASE_URL` de prueba
+  para no depender del estado global del navegador. El guard y las utilidades
+  `auth-error` y `mqtt-error` se prueban como funciones puras.
 - **Tests de integración (`*.integration.spec.ts`):** usan
   `RouterTestingHarness` y piezas reales (componentes, rutas, `AuthService`,
-  `authGuard`) dejando los mocks únicamente en los bordes externos: red HTTP
-  con `HttpTestingController`, storage en memoria y URL de API de test.
+  `authInterceptor`, `authGuard`) dejando los mocks únicamente en los bordes
+  externos: red HTTP con `HttpTestingController`, storage en memoria y URL de
+  API de test. Cubren login/registro, guard de `/home`, envío MQTT con
+  `Authorization: Bearer`, error de backend y navegación home → mqtt.
+- **Cobertura actual:** la suite unitaria y la total están al 100% en
+  statements, branches, functions y lines; la de integración se centra en los
+  flujos críticos y no persigue el 100% de ramas.
 
 ### Comandos
 
@@ -444,6 +495,9 @@ directorio.
 | `.opencode/agents/depurador.md`             | Agente primario para depurar errores. Puede editar con confirmación y ejecutar bash.         |
 | `.opencode/agents/revisor.md`               | Subagente de revisión de código: solo analiza, tiene `edit: deny` y `bash: deny`.            |
 | `.opencode/skills/git-conventional-commit/` | Skill que genera mensajes de commit siguiendo Conventional Commits.                          |
+| `.opencode/skills/angular-*/`               | Skills de componentes, servicios, rutas/guards, testing y flujo SDD (`sdd-workflow`).        |
+| `.opencode/commands/`                       | Comandos `/spec-feature`, `/implement-spec` y `/verify-spec` para el ciclo SDD.              |
+| `docs/sdd/` y `docs/specs/`                 | Guía SDD, plantilla de especificación y specs versionadas por feature.                       |
 | `.opencode/mcps/mcp-hello/`                 | Servidor MCP de ejemplo empaquetado como JAR (`mcp-hello-1.0-SNAPSHOT-all.jar`).             |
 | `.opencode/package.json`                    | Declara `@opencode-ai/plugin`; está ignorado por git (junto con `node_modules` y lockfiles). |
 
@@ -469,12 +523,18 @@ directorio.
      automática cuando la tarea encaja con su descripción.
    - El agente por defecto es `build`.
 
-4. **Skill de commits**: pide algo como “prepara un commit”. La skill
+4. **Skills de desarrollo Angular y SDD**: las skills `angular-component`,
+   `angular-service`, `angular-routing-guards`, `angular-testing` y
+   `sdd-workflow` se cargan bajo demanda. Para desarrollar una funcionalidad usa
+   el ciclo SDD documentado en [`docs/sdd/WORKFLOW.md`](docs/sdd/WORKFLOW.md):
+   `/spec-feature`, `/implement-spec` y `/verify-spec`.
+
+5. **Skill de commits**: pide algo como “prepara un commit”. La skill
    `git-conventional-commit` clasifica el cambio y propone un mensaje con el
    formato `tipo(scope): descripción` (máx. 72 caracteres, presente, sin punto
    final).
 
-5. **Servidores MCP** definidos en `.opencode/opencode.jsonc`:
+6. **Servidores MCP** definidos en `.opencode/opencode.jsonc`:
    - `hello`: ejecuta el JAR con `java -jar`. Necesita **Java** instalado y
      expone la tool `hello` (saluda a una persona). Es un ejemplo mínimo de MCP
      local.
@@ -488,7 +548,7 @@ directorio.
    opencode mcp list
    ```
 
-6. Los ficheros de `.opencode/` que no quieras versionar están cubiertos por
+7. Los ficheros de `.opencode/` que no quieras versionar están cubiertos por
    `.opencode/.gitignore` (`node_modules`, `package.json`, `package-lock.json`,
    `bun.lock`, `.gitignore`).
 
