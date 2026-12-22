@@ -48,6 +48,12 @@ describe('getAuthErrorMessage', () => {
     expect(getAuthErrorMessage(error, messages)).toBe('Solicitud inválida.');
   });
 
+  it('should fall back when the 400 object body has neither message nor error', () => {
+    const error = new HttpErrorResponse({ status: 400, error: {} });
+
+    expect(getAuthErrorMessage(error, messages)).toBe('Solicitud inválida.');
+  });
+
   it('should return a generic server message for status 500', () => {
     const error = new HttpErrorResponse({ status: 500 });
 
