@@ -86,7 +86,8 @@
             "scripts": [],
             "codeCoverageExclude": [
               "src/app/core/storage/testing/**",
-              "src/app/features/auth/testing/**"
+              "src/app/features/auth/testing/**",
+              "src/app/features/mqtt/testing/**"
             ]
           }
         },

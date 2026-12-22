@@ -57,4 +57,26 @@ describe('HomeComponent integration', () => {
     expect(storage.getItem('user')).toBeNull();
     expect((harness.routeNativeElement as HTMLElement).textContent).toContain('Iniciar sesión');
   });
+
+  it('should navigate to the MQTT publish page from home', async () => {
+    storage.setItem('jwt', 'token-123');
+    storage.setItem('user', JSON.stringify(AUTH_USER_FIXTURE));
+
+    await harness.navigateByUrl('/home', HomeComponent);
+    const root = harness.routeNativeElement as HTMLElement;
+    const mqttLink = root.querySelector('a[routerLink="/mqtt"]') as HTMLAnchorElement;
+
+    expect(mqttLink).toBeTruthy();
+    expect(mqttLink.textContent).toContain('Publicar mensaje MQTT');
+
+    mqttLink.click();
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(router.url).toBe('/mqtt');
+    const mqttRoot = harness.routeNativeElement as HTMLElement;
+    expect(mqttRoot.querySelector('#mqtt-topic')).toBeTruthy();
+    expect(mqttRoot.querySelector('#mqtt-message')).toBeTruthy();
+    expect(mqttRoot.textContent).toContain('Publicar mensaje MQTT');
+  });
 });

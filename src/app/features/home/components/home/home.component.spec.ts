@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { AuthService } from '@features/auth/services/auth.service';
 import {
@@ -22,7 +23,9 @@ describe('HomeComponent', () => {
         { provide: AuthService, useValue: authServiceSpy },
         { provide: Router, useValue: routerSpy },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(HomeComponent, { set: { imports: [CommonModule] } })
+      .compileComponents();
   });
 
   it('should initialize token and user from AuthService', () => {
