@@ -16,8 +16,8 @@ Pasos obligatorios:
 3. Revisa cada `AC-*` contra la implementación real y sus tests:
    - Debe existir cobertura unitaria pura (spies/mocks, sin
      `HttpTestingController` en unitarios de componente) y de integración
-     (flujo real con `RouterTestingHarness` y solo fronteras externas mockeadas)
-     según corresponda.
+     (flujo real con `RouterTestingHarness` o `TestBed` + `Router` para la shell
+     `AppComponent`, y solo fronteras externas mockeadas) según corresponda.
    - Crea o actualiza los tests que falten sin romper la separación
      `*.spec.ts` vs `*.integration.spec.ts`.
    - Si detectas un fallo de implementación o un requisito incumplido, corrígelo

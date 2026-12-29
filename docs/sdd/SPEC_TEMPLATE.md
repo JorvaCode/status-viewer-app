@@ -106,7 +106,8 @@ Cada criterio debe ser verificable por tests y trazable a al menos un spec.
 - **Unitarios (`*.spec.ts`):** <listado de casos y dependencias mockeadas con
   spies; sin `HttpTestingController` en unitarios de componente>.
 - **Integración (`*.integration.spec.ts`):** <flujos completos con
-  `RouterTestingHarness`, `HttpTestingController`, `InMemoryStorageAdapter` y
+  `RouterTestingHarness` (o `TestBed` + `Router` si se prueba la shell
+  `AppComponent`), `HttpTestingController`, `InMemoryStorageAdapter` y
   `API_BASE_URL` de test>.
 - **Cobertura:** <qué código/servicio debe quedar cubierto y qué se validará con
   `npm run test:coverage`>.

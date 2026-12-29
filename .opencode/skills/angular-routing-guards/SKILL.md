@@ -85,7 +85,11 @@ description: Organiza rutas lazy por feature, guards e interceptores funcionales
   y `UrlTree`.
 - Integración: `RouterTestingHarness` con `provideRouter(routes)`,
   `provideLocationMocks()` y navegación a la ruta protegida (ver
-  `app.integration.spec.ts` y `home.component.integration.spec.ts`).
+  `home.component.integration.spec.ts` y
+  `mqtt-publish.component.integration.spec.ts`). Para probar la shell
+  `AppComponent` (navbar + `<router-outlet>`) usa
+  `TestBed.createComponent(AppComponent)` + `Router.navigateByUrl` (ver
+  `navbar.component.integration.spec.ts`).
 - Interceptor unitario: `provideHttpClient(withInterceptors([interceptor]))` +
   `provideHttpClientTesting()` y `HttpTestingController` para inspeccionar la
   cabecera clonada.

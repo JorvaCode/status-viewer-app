@@ -104,7 +104,8 @@ Informe de cumplimiento AC + spec en Implemented
   `loadChildren`/`loadComponent`, guards e interceptores funcionales.
 - **Tests:** unitarios puros (`*.spec.ts`, con spies; sin `HttpTestingController`
   en unitarios de componente) e integración (`*.integration.spec.ts`, con
-  `RouterTestingHarness` y solo fronteras externas mockeadas), co-ubicados.
+  `RouterTestingHarness` o `TestBed` + `Router` para la shell `AppComponent`, y
+  solo fronteras externas mockeadas), co-ubicados.
 - **Verificación:** `lint → test:unit → test:integration → test:coverage → build`.
 
 ## Skills y comandos disponibles

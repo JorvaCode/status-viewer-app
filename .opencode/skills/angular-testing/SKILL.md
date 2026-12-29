@@ -61,7 +61,9 @@ description: Escribe y revisa tests unitarios puros (*.spec.ts), de integración
 ### Integración (`*.integration.spec.ts`)
 
 - Flujo real completo: Componente -> Servicio -> HTTP interceptado -> Storage ->
-  Router -> Guard, usando `RouterTestingHarness`.
+  Router -> Guard, usando `RouterTestingHarness` (salvo que se pruebe la shell
+  `AppComponent`, que se monta con `TestBed.createComponent(AppComponent)` +
+  `Router.navigateByUrl` porque el harness no renderiza la shell).
 - Proveedores típicos (ver `login.component.integration.spec.ts`):
   ```ts
   storage = new InMemoryStorageAdapter();
