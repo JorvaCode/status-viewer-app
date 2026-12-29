@@ -1,0 +1,79 @@
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark" aria-label="Navegación principal">
+  <div class="container-fluid">
+    <a class="navbar-brand" routerLink="/home" (click)="closeMenus()">Status Viewer</a>
+
+    <button
+      type="button"
+      class="navbar-toggler"
+      aria-label="Abrir menú de navegación"
+      aria-controls="main-navbar"
+      [attr.aria-expanded]="isMenuOpen()"
+      (click)="toggleMenu()"
+    >
+      <span class="navbar-toggler-icon"></span>
+    </button>
+
+    <div id="main-navbar" class="collapse navbar-collapse" [class.show]="isMenuOpen()">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+        <li class="nav-item">
+          <a
+            class="nav-link"
+            routerLink="/home"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenus()"
+          >
+            Home
+          </a>
+        </li>
+        <li class="nav-item">
+          <a
+            class="nav-link"
+            routerLink="/mqtt"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            (click)="closeMenus()"
+          >
+            MQTT
+          </a>
+        </li>
+      </ul>
+
+      <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+        @if (isLoggedIn()) {
+          <li class="nav-item dropdown">
+            <button
+              type="button"
+              class="nav-link dropdown-toggle"
+              aria-haspopup="true"
+              [attr.aria-expanded]="isUserMenuOpen()"
+              (click)="toggleUserMenu()"
+            >
+              {{ displayName() }}
+            </button>
+
+            @if (isUserMenuOpen()) {
+              <div class="dropdown-menu dropdown-menu-end show">
+                <button type="button" class="dropdown-item" (click)="logout()">
+                  Cerrar sesión
+                </button>
+              </div>
+            }
+          </li>
+        } @else {
+          <li class="nav-item">
+            <a
+              class="nav-link"
+              routerLink="/login"
+              routerLinkActive="active"
+              ariaCurrentWhenActive="page"
+              (click)="closeMenus()"
+            >
+              Iniciar sesión
+            </a>
+          </li>
+        }
+      </ul>
+    </div>
+  </div>
+</nav>

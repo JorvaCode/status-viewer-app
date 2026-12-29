@@ -41,6 +41,7 @@ describe('App integration', () => {
     const element = await renderAt('/');
 
     expect(router.url).toBe('/login');
+    expect(element.querySelector('app-navbar')).toBeTruthy();
     expect(element.querySelector('app-login-page')).toBeTruthy();
   });
 
@@ -48,6 +49,7 @@ describe('App integration', () => {
     const element = await renderAt('/home');
 
     expect(router.url).toBe('/login');
+    expect(element.querySelector('app-navbar')).toBeTruthy();
     expect(element.querySelector('app-login-page')).toBeTruthy();
     expect(element.querySelector('app-home-page')).toBeNull();
   });
@@ -59,6 +61,7 @@ describe('App integration', () => {
     const element = await renderAt('/home');
 
     expect(router.url).toBe('/home');
+    expect(element.querySelector('app-navbar')).toBeTruthy();
     expect(element.querySelector('app-home-page')).toBeTruthy();
     expect(element.textContent).toContain('Panel principal');
   });
