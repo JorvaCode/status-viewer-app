@@ -2,6 +2,11 @@ import { Router, UrlTree } from '@angular/router';
 import { AuthResponse, AuthUser } from '../models/auth.models';
 import { AuthService } from '../services/auth.service';
 
+export type AuthServiceSpy = Omit<jasmine.SpyObj<AuthService>, 'currentUser' | 'isLoggedIn'> & {
+  currentUser: jasmine.Spy<() => AuthUser | null>;
+  isLoggedIn: jasmine.Spy<() => boolean>;
+};
+
 export function createAuthServiceSpy(): jasmine.SpyObj<AuthService> {
   const spy = jasmine.createSpyObj<AuthService>('AuthService', [
     'login',
@@ -11,14 +16,16 @@ export function createAuthServiceSpy(): jasmine.SpyObj<AuthService> {
     'getUser',
     'isAuthenticated',
     'clearSession',
-  ]);
+  ]) as unknown as AuthServiceSpy;
 
   spy.getToken.and.returnValue('');
   spy.getUser.and.returnValue(null);
   spy.isAuthenticated.and.returnValue(false);
   spy.saveSession.and.returnValue('');
+  spy.currentUser = jasmine.createSpy('currentUser').and.returnValue(null);
+  spy.isLoggedIn = jasmine.createSpy('isLoggedIn').and.returnValue(false);
 
-  return spy;
+  return spy as unknown as jasmine.SpyObj<AuthService>;
 }
 
 export function createRouterSpy(): jasmine.SpyObj<Router> {

@@ -73,6 +73,42 @@ describe('AuthService', () => {
     expect(JSON.parse(storage.getItem('user') ?? '{}')).toEqual(AUTH_USER_FIXTURE);
   });
 
+  it('should expose reactive login state and user after saving a session', () => {
+    expect(service.isLoggedIn()).toBeFalse();
+    expect(service.currentUser()).toBeNull();
+
+    service.saveSession(createAuthResponse());
+
+    expect(service.isLoggedIn()).toBeTrue();
+    expect(service.currentUser()).toEqual(AUTH_USER_FIXTURE);
+  });
+
+  it('should set currentUser to null when saving a session without a user', () => {
+    service.saveSession(createAuthResponse({ user: undefined }));
+
+    expect(service.isLoggedIn()).toBeTrue();
+    expect(service.currentUser()).toBeNull();
+  });
+
+  it('should reset reactive login state and user after clearing the session', () => {
+    service.saveSession(createAuthResponse());
+
+    service.clearSession();
+
+    expect(service.isLoggedIn()).toBeFalse();
+    expect(service.currentUser()).toBeNull();
+  });
+
+  it('should initialize reactive login state from existing storage', () => {
+    storage.setItem('jwt', 'token-123');
+    storage.setItem('user', JSON.stringify(AUTH_USER_FIXTURE));
+
+    const freshService = TestBed.runInInjectionContext(() => new AuthService());
+
+    expect(freshService.isLoggedIn()).toBeTrue();
+    expect(freshService.currentUser()).toEqual(AUTH_USER_FIXTURE);
+  });
+
   it('should fall back to token and then jwt when accessToken is absent', () => {
     expect(
       service.saveSession(createAuthResponse({ accessToken: undefined, token: 'token-2' })),

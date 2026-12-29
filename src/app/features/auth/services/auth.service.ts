@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '@core/config/api-config';
@@ -15,6 +15,12 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiBaseUrl = inject(API_BASE_URL).replace(/\/+$/, '');
   private readonly storage = inject(BROWSER_STORAGE);
+
+  private readonly tokenSignal = signal(this.getToken());
+  private readonly userSignal = signal<AuthUser | null>(this.getUser());
+
+  readonly isLoggedIn = computed(() => !!this.tokenSignal());
+  readonly currentUser = this.userSignal.asReadonly();
 
   login(username: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiBaseUrl}/auth/login`, { username, password });
@@ -33,6 +39,9 @@ export class AuthService {
     if (response.user) {
       this.storage.setItem(USER_KEY, JSON.stringify(response.user));
     }
+
+    this.tokenSignal.set(token);
+    this.userSignal.set(response.user ?? null);
 
     return token;
   }
@@ -61,5 +70,7 @@ export class AuthService {
   clearSession(): void {
     this.storage.removeItem(TOKEN_KEY);
     this.storage.removeItem(USER_KEY);
+    this.tokenSignal.set('');
+    this.userSignal.set(null);
   }
 }
