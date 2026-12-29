@@ -1,27 +1,8 @@
-<div class="login-shell">
-  <main class="login-card">
-    <h1 class="login-title">Panel principal</h1>
-
-    <section class="status-box success">
-      Bienvenido{{ user()?.username ? ', ' + user()?.username : '' }}. Sesión iniciada
-      correctamente.
-    </section>
-
-    @if (user()) {
-      <div class="token-block">
-        <strong>Usuario:</strong>
-        <p>{{ user()?.email ?? user()?.username }}</p>
-      </div>
-    }
-
-    <div class="token-block">
-      <strong>JWT:</strong>
-      <p>{{ token() }}</p>
-    </div>
-
-    <div class="login-actions">
-      <a class="btn btn-outline-primary" routerLink="/mqtt">Publicar mensaje MQTT</a>
-      <button type="button" (click)="logout()">Cerrar sesión</button>
-    </div>
-  </main>
-</div>
+<main class="container py-4 text-center home-hero">
+  <h1 class="visually-hidden">Panel principal</h1>
+  <img
+    src="/images/iot-lab.svg"
+    alt="Laboratorio IoT con dispositivos y sensores conectados"
+    class="img-fluid rounded shadow-sm home-image"
+  />
+</main>

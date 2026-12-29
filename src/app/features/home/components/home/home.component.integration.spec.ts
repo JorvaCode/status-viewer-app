@@ -7,14 +7,12 @@ import { routes } from '@app/app.routes';
 import { API_BASE_URL } from '@core/config/api-config';
 import { BROWSER_STORAGE } from '@core/storage/storage-adapter';
 import { InMemoryStorageAdapter } from '@core/storage/testing/in-memory-storage';
-import { AuthService } from '@features/auth/services/auth.service';
 import { AUTH_USER_FIXTURE, TEST_API_BASE_URL } from '@features/auth/testing/auth-test-doubles';
 import { HomeComponent } from './home.component';
 
 describe('HomeComponent integration', () => {
   let harness: RouterTestingHarness;
   let router: Router;
-  let authService: AuthService;
   let storage: InMemoryStorageAdapter;
 
   beforeEach(async () => {
@@ -31,52 +29,35 @@ describe('HomeComponent integration', () => {
 
     harness = await RouterTestingHarness.create();
     router = TestBed.inject(Router);
-    authService = TestBed.inject(AuthService);
   });
 
-  it('should show the authenticated user, clear the session and navigate to login on logout', async () => {
+  it('should render the IoT lab image for authenticated users', async () => {
     storage.setItem('jwt', 'token-123');
     storage.setItem('user', JSON.stringify(AUTH_USER_FIXTURE));
 
     await harness.navigateByUrl('/home', HomeComponent);
     const root = harness.routeNativeElement as HTMLElement;
+    const images = root.querySelectorAll('img');
+    const image = images[0] as HTMLImageElement;
 
-    expect(root.textContent).toContain('laura');
-    expect(root.textContent).toContain('laura@example.com');
-    expect(root.textContent).toContain('token-123');
+    expect(router.url).toBe('/home');
+    expect(images.length).toBe(1);
+    expect(image.getAttribute('src')).toBe('/images/iot-lab.svg');
+    expect(image.getAttribute('alt')).toBe(
+      'Laboratorio IoT con dispositivos y sensores conectados',
+    );
+    expect(root.querySelector('h1.visually-hidden')?.textContent).toContain('Panel principal');
+    expect(root.textContent).not.toContain('Cerrar sesión');
+  });
 
-    const logoutButton = root.querySelector('button') as HTMLButtonElement;
-    logoutButton.click();
-    await harness.fixture.whenStable();
+  it('should redirect unauthenticated access to home to login', async () => {
+    await harness.navigateByUrl('/home');
     harness.detectChanges();
 
+    const root = harness.routeNativeElement as HTMLElement;
     expect(router.url).toBe('/login');
-    expect(authService.getToken()).toBe('');
-    expect(authService.getUser()).toBeNull();
-    expect(storage.getItem('jwt')).toBeNull();
-    expect(storage.getItem('user')).toBeNull();
-    expect((harness.routeNativeElement as HTMLElement).textContent).toContain('Iniciar sesión');
-  });
-
-  it('should navigate to the MQTT publish page from home', async () => {
-    storage.setItem('jwt', 'token-123');
-    storage.setItem('user', JSON.stringify(AUTH_USER_FIXTURE));
-
-    await harness.navigateByUrl('/home', HomeComponent);
-    const root = harness.routeNativeElement as HTMLElement;
-    const mqttLink = root.querySelector('a[routerLink="/mqtt"]') as HTMLAnchorElement;
-
-    expect(mqttLink).toBeTruthy();
-    expect(mqttLink.textContent).toContain('Publicar mensaje MQTT');
-
-    mqttLink.click();
-    await harness.fixture.whenStable();
-    harness.detectChanges();
-
-    expect(router.url).toBe('/mqtt');
-    const mqttRoot = harness.routeNativeElement as HTMLElement;
-    expect(mqttRoot.querySelector('#mqtt-topic')).toBeTruthy();
-    expect(mqttRoot.querySelector('#mqtt-message')).toBeTruthy();
-    expect(mqttRoot.textContent).toContain('Publicar mensaje MQTT');
+    expect(root.querySelector('app-home-page')).toBeNull();
+    expect(root.textContent).toContain('Iniciar sesión');
+    expect(root.querySelector('#username')).toBeTruthy();
   });
 });
