@@ -1,15 +1,21 @@
 # Publicación de mensajes MQTT
 
-| Campo        | Valor                    |
-| ------------ | ------------------------ |
-| Feature      | `mqtt-publish`           |
-| Estado       | `Implemented`            |
-| Fecha        | `2026-12-21`             |
-| Autor        | Equipo status-viewer-app |
-| Specs afines | —                        |
+| Campo        | Valor                                   |
+| ------------ | --------------------------------------- |
+| Feature      | `mqtt-publish`                          |
+| Estado       | `Implemented`                           |
+| Fecha        | `2026-12-21`                            |
+| Autor        | Equipo status-viewer-app                |
+| Specs afines | [`app-navigation`](./app-navigation.md) |
 
 > Estados: `Draft` (en redacción) -> `Approved` (lista para implementar) ->
 > `In Progress` (implementando/verificando) -> `Implemented` (AC verificados).
+
+> Nota (2026-12-29): la navegación a `/mqtt` desde `HomeComponent` (RF-7 y
+> AC-13) fue sustituida por [`app-navigation`](./app-navigation.md): el enlace
+> `MQTT` vive ahora en la `NavbarComponent` global y `HomeComponent` es una
+> portada con imagen. El resto de requisitos y criterios de esta spec siguen
+> vigentes.
 
 ## 1. Contexto y objetivo
 

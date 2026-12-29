@@ -3,7 +3,7 @@
 Aplicación SPA en **Angular 22** con barra de navegación global Bootstrap,
 pantallas de **login**, **registro**, **panel principal** (portada con imagen de
 un laboratorio IoT) y **publicación MQTT**. Consume un backend en
-`http://localhost:8080` (configurable mediante ficheros de entorno) y gestiona la
+`http://localhost:8080/api` (configurable mediante ficheros de entorno) y gestiona la
 sesión a través de un adaptador de almacenamiento inyectable con protección para
 navegador/SSR.
 
@@ -74,7 +74,7 @@ El repositorio incluye, además del código de la aplicación:
 │  │  │  │  ├─ auth.routes.ts                     # Rutas lazy de /login y /register
 │  │  │  │  ├─ components/login/                  # LoginComponent, plantilla, estilos y tests
 │  │  │  │  ├─ components/register/               # RegisterComponent, plantilla, estilos y tests
-│  │  │  │  ├─ guards/auth.guard.ts               # Guard de la ruta privada /home
+│  │  │  │  ├─ guards/auth.guard.ts               # Guard de las rutas privadas /home y /mqtt
 │  │  │  │  ├─ models/auth.models.ts              # AuthUser, AuthResponse y RegisterRequest
 │  │  │  │  ├─ services/auth.service.ts           # Login/registro HTTP y sesión
 │  │  │  │  ├─ testing/auth-test-doubles.ts       # Spies y fixtures de auth
@@ -100,6 +100,8 @@ El repositorio incluye, además del código de la aplicación:
 │  ├─ main.ts                                     # bootstrapApplication
 │  ├─ index.html
 │  └─ styles.scss
+├─ public/
+│  └─ images/iot-lab.svg                          # Ilustración local de la portada
 ├─ scripts/
 │  ├─ run-tests.mjs                               # Runner de tests y cobertura por modo
 │  └─ open-coverage.mjs                           # Apertura del reporte HTML en el navegador
@@ -139,8 +141,8 @@ npm start
 La aplicación queda disponible en <http://localhost:4200/>.
 
 El backend debe escuchar en `http://localhost:8080/api`. La URL base se
-configura en los ficheros de entorno y se inyecta en `AuthService` mediante el
-token `API_BASE_URL`.
+configura en los ficheros de entorno y se inyecta mediante el token
+`API_BASE_URL` en `AuthService`, `MqttService` y `authInterceptor`.
 
 ## Configuración de entornos
 
@@ -280,11 +282,13 @@ carpeta `coverage/` está ignorada en `.gitignore`.
   para el borde HTTP y un `InMemoryStorageAdapter` + `API_BASE_URL` de prueba
   para no depender del estado global del navegador. El guard y las utilidades
   `auth-error` y `mqtt-error` se prueban como funciones puras.
-- **Tests de integración (`*.integration.spec.ts`):** usan
-  `RouterTestingHarness` y piezas reales (componentes, rutas, `AuthService`,
-  `authInterceptor`, `authGuard`) dejando los mocks únicamente en los bordes
-  externos: red HTTP con `HttpTestingController`, storage en memoria y URL de
-  API de test. Cubren login/registro, guard de `/home` y `/mqtt`, envío MQTT con
+- **Tests de integración (`*.integration.spec.ts`):** usan piezas reales
+  (componentes, rutas, `AuthService`, `authInterceptor`, `authGuard`) dejando
+  los mocks únicamente en los bordes externos: red HTTP con
+  `HttpTestingController`, storage en memoria y URL de API de test. La mayoría
+  usa `RouterTestingHarness`; la integración de la navbar monta `AppComponent`
+  con `TestBed` + `Router.navigateByUrl` porque el harness no renderiza la
+  shell. Cubren login/registro, guard de `/home` y `/mqtt`, envío MQTT con
   `Authorization: Bearer`, error de backend, navegación Home ↔ MQTT y la navbar
   global renderizada por `AppComponent` (enlace activo, redirección del guard,
   actualización tras login/registro y logout desde el desplegable).
@@ -590,3 +594,8 @@ directorio.
   tras cada publicación en Quay.
 - El `Secret` y el `PVC` son ejemplos: el secreto tiene credenciales de demo y
   el PVC no está montado en el contenedor.
+- El desplegable de usuario de la navbar no se cierra al hacer click fuera ni
+  con `Escape`: Bootstrap JS no está cargado y los menús se controlan con
+  Signals y clases CSS.
+- Karma registra un `404 /images/iot-lab.svg` benigno durante los tests porque
+  el servidor de tests no sirve `public/`; el asset sí se copia al build.

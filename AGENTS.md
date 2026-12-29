@@ -11,7 +11,10 @@ npm install          # install deps (npm 11.18.0, uses package-lock.json)
 npm start            # dev server at http://localhost:4200/
 npm run build        # production build → dist/status-viewer-app/
 npm run lint         # ESLint via angular-eslint (src/**/*.ts, src/**/*.html)
-npm test             # Jasmine tests in ChromeHeadless (single run, no watch)
+npm test             # full Jasmine suite in ChromeHeadless (single run, no watch)
+npm run test:unit    # pure unit specs (*.spec.ts, excludes *.integration.spec.ts)
+npm run test:integration # integration specs (*.integration.spec.ts)
+npm run test:coverage # full suite + coverage/total summary and HTML report
 npx prettier --check .   # format check (printWidth 100, single quotes)
 npx prettier --write .   # auto-format
 ```
@@ -40,7 +43,7 @@ Entry: `src/main.ts` → `bootstrapApplication(AppComponent, appConfig)` → `sr
 Feature-based structure under `src/app/`:
 
 - `core/`: singleton/transversal concerns (`config/`, `interceptors/`, `storage/`, `layouts/navbar/` with the global Bootstrap navbar). `interceptors/auth.interceptor.ts` adds `Authorization: Bearer <token>` to requests targeting `API_BASE_URL`.
-- `features/`: business domains (`auth/`, `home/` and `mqtt/`), each with `components/`, `services/`, `guards/`, `models/`, co-located tests and its own `<feature>.routes.ts`. `HomeComponent` is presentational and displays `/images/iot-lab.svg` (asset in `public/images/`); reactive session state (`isLoggedIn`, `currentUser`) lives in `AuthService`.
+- `features/`: business domains (`auth/`, `home/` and `mqtt/`), each with its own `<feature>.routes.ts`, standalone components, co-located tests and the domain folders it needs (`services/`, `guards/`, `models/`, `utils/`, `testing/`). `HomeComponent` is presentational and displays `/images/iot-lab.svg` (asset in `public/images/`); reactive session state (`isLoggedIn`, `currentUser`) lives in `AuthService`.
 - `shared/`: business-agnostic reusable pieces (reserved `components/`, `directives/`, `pipes/`, `utils/`).
 - Root: only `app.component.ts`, `app.config.ts`, `app.routes.ts` and their co-located specs.
 
@@ -79,4 +82,5 @@ Workflow: Idea → `/spec-feature` → review/approve spec (`Approved`) → `/im
 - Test helpers under `src/app/**/testing/**` are excluded from the app build and coverage instrumentation.
 - The backend requires JWT on `/api/mqtt/publish`; `authInterceptor` only attaches `Authorization: Bearer <token>` to `API_BASE_URL` requests when a token exists in storage.
 - Docker image pushes to **Quay.io** (`quay.io/jorvacode/status-viewer-app`), not Docker Hub.
+- Navbar menus use Angular Signals and Bootstrap CSS only; `bootstrap.bundle.min.js` is not loaded, so the user dropdown does not close on outside click or `Escape`.
 - Karma uses Puppeteer's bundled Chromium with `--no-sandbox` for CI.
