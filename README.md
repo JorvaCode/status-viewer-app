@@ -1,9 +1,11 @@
 # status-viewer-app
 
-Aplicación SPA en **Angular 22** con pantallas de **login**, **registro** y un
-**panel principal** protegido. Consume un backend en `http://localhost:8080`
-(configurable mediante ficheros de entorno) y gestiona la sesión a través de un
-adaptador de almacenamiento inyectable con protección para navegador/SSR.
+Aplicación SPA en **Angular 22** con barra de navegación global Bootstrap,
+pantallas de **login**, **registro**, **panel principal** (portada con imagen de
+un laboratorio IoT) y **publicación MQTT**. Consume un backend en
+`http://localhost:8080` (configurable mediante ficheros de entorno) y gestiona la
+sesión a través de un adaptador de almacenamiento inyectable con protección para
+navegador/SSR.
 
 El repositorio incluye, además del código de la aplicación:
 
@@ -55,7 +57,7 @@ El repositorio incluye, además del código de la aplicación:
 .
 ├─ src/
 │  ├─ app/
-│  │  ├─ app.component.ts                         # Componente raíz minimalista (<router-outlet>)
+│  │  ├─ app.component.ts                         # Componente raíz con navbar global y <router-outlet>
 │  │  ├─ app.component.spec.ts                    # Test unitario del componente raíz
 │  │  ├─ app.config.ts                            # Providers globales (HttpClient con authInterceptor, Router)
 │  │  ├─ app.routes.ts                            # Rutas raíz con lazy loading por feature
@@ -63,7 +65,7 @@ El repositorio incluye, además del código de la aplicación:
 │  │  ├─ core/
 │  │  │  ├─ config/api-config.ts                  # InjectionToken API_BASE_URL
 │  │  │  ├─ interceptors/auth.interceptor.ts      # Adjunta Authorization: Bearer a la API
-│  │  │  ├─ layouts/                              # Reservado para layouts de aplicación
+│  │  │  ├─ layouts/navbar/                       # NavbarComponent global (Bootstrap, Signals y sesión)
 │  │  │  └─ storage/
 │  │  │     ├─ storage-adapter.ts                 # StorageAdapter, BrowserStorageAdapter y BROWSER_STORAGE
 │  │  │     └─ testing/in-memory-storage.ts       # Stub de storage en memoria para tests
@@ -115,7 +117,8 @@ El repositorio incluye, además del código de la aplicación:
 
 Los tests (`*.spec.ts` y `*.integration.spec.ts`) están co-ubicados junto a
 cada archivo fuente. `tsconfig.json` define los alias `@app/*`, `@core/*`,
-`@features/*` y `@shared/*` para evitar imports relativos profundos.
+`@features/*` y `@shared/*` para evitar imports relativos profundos. Los assets
+estáticos se sirven desde `public/`; la portada usa `public/images/iot-lab.svg`.
 
 ## Requisitos
 
@@ -212,18 +215,26 @@ para `AUTH_ROUTES` (`features/auth/auth.routes.ts`), `HOME_ROUTES`
 3. La respuesta puede traer el token en `accessToken`, `token` o `jwt`. En caso
    de éxito (`200`/`201`), `AuthService.saveSession()` guarda el token bajo la
    clave `jwt` y el usuario bajo `user` en el `StorageAdapter` inyectado
-   (`BROWSER_STORAGE`).
+   (`BROWSER_STORAGE`). `AuthService` expone además `isLoggedIn` (`computed`
+   sobre el token) y `currentUser` (`Signal` del usuario), que se inicializan
+   desde storage y se actualizan en `saveSession()`/`clearSession()`.
 4. `BROWSER_STORAGE` usa `BrowserStorageAdapter`, que comprueba la existencia
    de `window.localStorage` y degrada de forma segura si no está disponible
    (SSR, navegación privada o cuota agotada). En tests se sustituye por
    `InMemoryStorageAdapter`.
-5. Tras autenticarse, el componente navega a `/home`. `HomeComponent` muestra
-   usuario y JWT; `logout()` limpia la sesión mediante `AuthService` y navega a
-   `/login`.
+5. Tras autenticarse, el componente navega a `/home`. `HomeComponent` es
+   presentacional y muestra la imagen local `/images/iot-lab.svg` con un `h1`
+   visualmente oculto (`Panel principal`); los datos de sesión y el logout viven
+   en la navbar global.
 6. Los errores HTTP (`400`, `500`, `0`, etc.) se traducen a mensajes claros con
    `getAuthErrorMessage()` y se muestran en las alertas de los formularios.
-7. `HomeComponent` incluye un enlace `routerLink="/mqtt"` («Publicar mensaje
-   MQTT») para navegar a la página de publicación.
+7. `NavbarComponent` (`src/app/core/layouts/navbar/`) se renderiza en
+   `AppComponent` sobre `<router-outlet>` en todas las rutas. Incluye la marca
+   `Status Viewer`, enlaces `Home` (`/home`) y `MQTT` (`/mqtt`) con
+   `routerLinkActive`, y a la derecha `Iniciar sesión` sin sesión o el nombre de
+   usuario (username → email → `Usuario`) con desplegable `Cerrar sesión`. El
+   menú hamburguesa responsive y el desplegable se controlan con Signals y
+   clases Bootstrap 5, sin cargar Bootstrap JS.
 
 ## Flujo MQTT
 
@@ -273,8 +284,10 @@ carpeta `coverage/` está ignorada en `.gitignore`.
   `RouterTestingHarness` y piezas reales (componentes, rutas, `AuthService`,
   `authInterceptor`, `authGuard`) dejando los mocks únicamente en los bordes
   externos: red HTTP con `HttpTestingController`, storage en memoria y URL de
-  API de test. Cubren login/registro, guard de `/home`, envío MQTT con
-  `Authorization: Bearer`, error de backend y navegación home → mqtt.
+  API de test. Cubren login/registro, guard de `/home` y `/mqtt`, envío MQTT con
+  `Authorization: Bearer`, error de backend, navegación Home ↔ MQTT y la navbar
+  global renderizada por `AppComponent` (enlace activo, redirección del guard,
+  actualización tras login/registro y logout desde el desplegable).
 - **Cobertura actual:** la suite unitaria y la total están al 100% en
   statements, branches, functions y lines; la de integración se centra en los
   flujos críticos y no persigue el 100% de ramas.

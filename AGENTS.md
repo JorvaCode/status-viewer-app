@@ -35,12 +35,12 @@ npx ng test -- --grep="should create the app"
 
 ## Architecture
 
-Entry: `src/main.ts` → `bootstrapApplication(AppComponent, appConfig)` → `src/app/app.component.ts` (minimalist root shell with `<router-outlet>`).
+Entry: `src/main.ts` → `bootstrapApplication(AppComponent, appConfig)` → `src/app/app.component.ts` (root shell with global `<app-navbar>` and `<router-outlet>`).
 
 Feature-based structure under `src/app/`:
 
-- `core/`: singleton/transversal concerns (`config/`, `interceptors/`, `storage/`, reserved `layouts/`). `interceptors/auth.interceptor.ts` adds `Authorization: Bearer <token>` to requests targeting `API_BASE_URL`.
-- `features/`: business domains (`auth/`, `home/` and `mqtt/`), each with `components/`, `services/`, `guards/`, `models/`, co-located tests and its own `<feature>.routes.ts`.
+- `core/`: singleton/transversal concerns (`config/`, `interceptors/`, `storage/`, `layouts/navbar/` with the global Bootstrap navbar). `interceptors/auth.interceptor.ts` adds `Authorization: Bearer <token>` to requests targeting `API_BASE_URL`.
+- `features/`: business domains (`auth/`, `home/` and `mqtt/`), each with `components/`, `services/`, `guards/`, `models/`, co-located tests and its own `<feature>.routes.ts`. `HomeComponent` is presentational and displays `/images/iot-lab.svg` (asset in `public/images/`); reactive session state (`isLoggedIn`, `currentUser`) lives in `AuthService`.
 - `shared/`: business-agnostic reusable pieces (reserved `components/`, `directives/`, `pipes/`, `utils/`).
 - Root: only `app.component.ts`, `app.config.ts`, `app.routes.ts` and their co-located specs.
 
